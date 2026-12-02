@@ -207,6 +207,8 @@ var _starting := false             # menüden oyuna geçiş animasyonu sürüyor
 
 # --- oyun sonu ekranı ---
 const CONTINUE_SECONDS := 5.0
+const CONTINUE_MIN_GAMES := 5     # ilk 5 ölümde "reklam izle, devam et" yok (doğrudan sonuç + tekrar oyna)
+const CONTINUE_MIN_SCORE := 10    # düşük skorlu koşuda da teklif yok
 var _go_stage := ""                 # "" | "continue" | "results"
 var _continue_left := 0.0
 var _continue_ad_pending := false   # "Continue"a basıldı, ödüllü reklamın çözülmesi bekleniyor
@@ -708,8 +710,10 @@ func end_game():
 	create_tween().tween_property(dim_overlay, "modulate:a", 1.0, 0.25)
 
 	# 1. aşama: "reklam izle, devam et" — koşu başına bir kez, reklam hazırsa.
-	# Yoksa doğrudan sonuç ekranı.
-	if rewarded_ready() and not _used_revive_this_run:
+	# Yoksa doğrudan sonuç ekranı. Yeni oyuncuya ilk CONTINUE_MIN_GAMES ölümde ve düşük skorda
+	# gösterilmez (2026-12-03 BigQuery: yeni oyuncuların %39'u tek oyunda bırakıyordu; ilk ölümde
+	# 5 sn'lik reklam teklifi + geri sayım "tekrar oyna"nın önüne geçiyordu, hiç kabul eden olmadı).
+	if rewarded_ready() and not _used_revive_this_run and GameState.game_over_count > CONTINUE_MIN_GAMES and score >= CONTINUE_MIN_SCORE:
 		_show_continue()
 	else:
 		_show_results()
